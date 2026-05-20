@@ -1,0 +1,262 @@
+Feature: Shopping Cart Functionality # features/cart.feature:4
+  As a logged-in user
+  I want to manage items in my shopping cart
+  So that I can review my selections before checkout
+  Background:   # features/cart.feature:9
+
+  Scenario: Cart is empty on initial login  # features/cart.feature:12
+    Given I am logged in as "standard_user" # features/steps/inventory_steps.py:11
+    When I navigate to the cart page        # features/steps/cart_steps.py:10
+    Then the cart should be empty           # features/steps/cart_steps.py:16
+
+  Scenario: Item added from inventory appears in cart  # features/cart.feature:16
+    Given I am logged in as "standard_user"            # features/steps/inventory_steps.py:11
+    When I add "Sauce Labs Backpack" to the cart       # features/steps/inventory_steps.py:71
+    And I navigate to the cart page                    # features/steps/cart_steps.py:10
+    Then the cart should contain "Sauce Labs Backpack" # features/steps/cart_steps.py:24
+
+  Scenario: Multiple items appear in cart         # features/cart.feature:21
+    Given I am logged in as "standard_user"       # features/steps/inventory_steps.py:11
+    When I add "Sauce Labs Backpack" to the cart  # features/steps/inventory_steps.py:71
+    And I add "Sauce Labs Bike Light" to the cart # features/steps/inventory_steps.py:71
+    And I navigate to the cart page               # features/steps/cart_steps.py:10
+    Then the cart should contain 2 items          # features/steps/cart_steps.py:30
+
+  Scenario: Remove item from cart                    # features/cart.feature:27
+    Given I am logged in as "standard_user"          # features/steps/inventory_steps.py:11
+    When I add "Sauce Labs Backpack" to the cart     # features/steps/inventory_steps.py:71
+    And I navigate to the cart page                  # features/steps/cart_steps.py:10
+    And I remove "Sauce Labs Backpack" from the cart # features/steps/cart_steps.py:37
+    Then the cart should be empty                    # features/steps/cart_steps.py:16
+
+  Scenario: Continue shopping returns to inventory  # features/cart.feature:33
+    Given I am logged in as "standard_user"         # features/steps/inventory_steps.py:11
+    When I navigate to the cart page                # features/steps/cart_steps.py:10
+    And I click continue shopping                   # features/steps/cart_steps.py:42
+    Then I should be on the inventory page          # features/steps/cart_steps.py:47
+
+  Scenario: Proceed to checkout from cart             # features/cart.feature:38
+    Given I am logged in as "standard_user"           # features/steps/inventory_steps.py:11
+    When I add "Sauce Labs Backpack" to the cart      # features/steps/inventory_steps.py:71
+    And I navigate to the cart page                   # features/steps/cart_steps.py:10
+    And I click checkout                              # features/steps/cart_steps.py:54
+    Then I should be on the checkout information page # features/steps/cart_steps.py:61
+
+Feature: Checkout Flow # features/checkout.feature:4
+  As a logged-in user
+  I want to complete the checkout process
+  So that I can purchase the items in my cart
+  Background:   # features/checkout.feature:9
+
+  Scenario: Complete a full checkout successfully                                            # features/checkout.feature:14
+    Given I am logged in as "standard_user"                                                  # features/steps/inventory_steps.py:11
+    And I have added "Sauce Labs Backpack" to the cart                                       # features/steps/checkout_steps.py:13
+    And I am on the cart page                                                                # features/steps/checkout_steps.py:18
+    When I click checkout                                                                    # features/steps/cart_steps.py:54
+    And I fill in checkout info with first name "John", last name "Doe", postal code "12345" # features/steps/checkout_steps.py:24
+    And I click continue                                                                     # features/steps/checkout_steps.py:30
+    Then I should be on the checkout overview page                                           # features/steps/checkout_steps.py:37
+    When I click finish                                                                      # features/steps/checkout_steps.py:43
+    Then I should see the order confirmation message "Thank you for your order!"             # features/steps/checkout_steps.py:50
+
+  Scenario: Checkout fails when first name is missing                                    # features/checkout.feature:22
+    Given I am logged in as "standard_user"                                              # features/steps/inventory_steps.py:11
+    And I have added "Sauce Labs Backpack" to the cart                                   # features/steps/checkout_steps.py:13
+    And I am on the cart page                                                            # features/steps/checkout_steps.py:18
+    When I click checkout                                                                # features/steps/cart_steps.py:54
+    And I fill in checkout info with first name "", last name "Doe", postal code "12345" # None
+    And I click continue                                                                 # None
+    Then I should see a checkout error containing "First Name is required"               # None
+
+  Scenario: Checkout fails when last name is missing                                      # features/checkout.feature:28
+    Given I am logged in as "standard_user"                                               # features/steps/inventory_steps.py:11
+    And I have added "Sauce Labs Backpack" to the cart                                    # features/steps/checkout_steps.py:13
+    And I am on the cart page                                                             # features/steps/checkout_steps.py:18
+    When I click checkout                                                                 # features/steps/cart_steps.py:54
+    And I fill in checkout info with first name "John", last name "", postal code "12345" # None
+    And I click continue                                                                  # None
+    Then I should see a checkout error containing "Last Name is required"                 # None
+
+  Scenario: Checkout fails when postal code is missing                                  # features/checkout.feature:34
+    Given I am logged in as "standard_user"                                             # features/steps/inventory_steps.py:11
+    And I have added "Sauce Labs Backpack" to the cart                                  # features/steps/checkout_steps.py:13
+    And I am on the cart page                                                           # features/steps/checkout_steps.py:18
+    When I click checkout                                                               # features/steps/cart_steps.py:54
+    And I fill in checkout info with first name "John", last name "Doe", postal code "" # None
+    And I click continue                                                                # None
+    Then I should see a checkout error containing "Postal Code is required"             # None
+
+  Scenario: Cancel from checkout step one returns to cart  # features/checkout.feature:40
+    Given I am logged in as "standard_user"                # features/steps/inventory_steps.py:11
+    And I have added "Sauce Labs Backpack" to the cart     # features/steps/checkout_steps.py:13
+    And I am on the cart page                              # features/steps/checkout_steps.py:18
+    When I click checkout                                  # features/steps/cart_steps.py:54
+    And I click cancel on checkout step one                # features/steps/checkout_steps.py:69
+    Then I should be on the cart page                      # features/steps/checkout_steps.py:76
+
+  Scenario: Order summary shows correct item and price                                       # features/checkout.feature:45
+    Given I am logged in as "standard_user"                                                  # features/steps/inventory_steps.py:11
+    And I have added "Sauce Labs Backpack" to the cart                                       # features/steps/checkout_steps.py:13
+    And I am on the cart page                                                                # features/steps/checkout_steps.py:18
+    When I click checkout                                                                    # features/steps/cart_steps.py:54
+    And I fill in checkout info with first name "John", last name "Doe", postal code "12345" # features/steps/checkout_steps.py:24
+    And I click continue                                                                     # features/steps/checkout_steps.py:30
+    Then the order summary should contain "Sauce Labs Backpack"                              # features/steps/checkout_steps.py:82
+    And the total price should be greater than 0                                             # None
+
+  Scenario: Back to home after order completion                                                # features/checkout.feature:52
+    Given I am logged in as "standard_user"                                                    # features/steps/inventory_steps.py:11
+    And I have added "Sauce Labs Backpack" to the cart                                         # features/steps/checkout_steps.py:13
+    And I am on the cart page                                                                  # features/steps/checkout_steps.py:18
+    When I click checkout                                                                      # features/steps/cart_steps.py:54
+    And I fill in checkout info with first name "Jane", last name "Smith", postal code "67890" # features/steps/checkout_steps.py:24
+    And I click continue                                                                       # features/steps/checkout_steps.py:30
+    And I click finish                                                                         # features/steps/checkout_steps.py:43
+    Then I should see the order confirmation message "Thank you for your order!"               # features/steps/checkout_steps.py:50
+    When I click back home                                                                     # features/steps/checkout_steps.py:100
+    Then I should be on the inventory page                                                     # features/steps/cart_steps.py:47
+
+Feature: Inventory Page Functionality # features/inventory.feature:4
+  As a logged-in user
+  I want to browse and manage products on the inventory page
+  So that I can find and select items to purchase
+  Background:   # features/inventory.feature:9
+
+  Scenario: Inventory page displays products       # features/inventory.feature:12
+    Given I am logged in as "standard_user"        # features/steps/inventory_steps.py:11
+    Then I should see the product list             # features/steps/inventory_steps.py:20
+    And there should be at least 1 product visible # features/steps/inventory_steps.py:26
+
+  Scenario: Products can be sorted from A to Z                           # features/inventory.feature:16
+    Given I am logged in as "standard_user"                              # features/steps/inventory_steps.py:11
+    When I sort products by "az"                                         # features/steps/inventory_steps.py:33
+    Then the products should be sorted alphabetically in ascending order # features/steps/inventory_steps.py:38
+
+  Scenario: Products can be sorted from Z to A                            # features/inventory.feature:20
+    Given I am logged in as "standard_user"                               # features/steps/inventory_steps.py:11
+    When I sort products by "za"                                          # features/steps/inventory_steps.py:33
+    Then the products should be sorted alphabetically in descending order # features/steps/inventory_steps.py:45
+
+  Scenario: Products can be sorted by price low to high            # features/inventory.feature:24
+    Given I am logged in as "standard_user"                        # features/steps/inventory_steps.py:11
+    When I sort products by "lohi"                                 # features/steps/inventory_steps.py:33
+    Then the products should be sorted by price in ascending order # features/steps/inventory_steps.py:52
+
+  Scenario: Products can be sorted by price high to low             # features/inventory.feature:28
+    Given I am logged in as "standard_user"                         # features/steps/inventory_steps.py:11
+    When I sort products by "hilo"                                  # features/steps/inventory_steps.py:33
+    Then the products should be sorted by price in descending order # features/steps/inventory_steps.py:59
+
+  Scenario: Add a single product to cart     # features/inventory.feature:32
+    Given I am logged in as "standard_user"  # features/steps/inventory_steps.py:11
+      Traceback (most recent call last):
+        File "/home/shahabas/.local/lib/python3.10/site-packages/behave/model.py", line 1329, in run
+          match.run(runner.context)
+        File "/home/shahabas/.local/lib/python3.10/site-packages/behave/matchers.py", line 98, in run
+          self.func(context, *args, **kwargs)
+        File "features/steps/inventory_steps.py", line 15, in step_login_as_user
+          context.login_page.login(username, Config.DEFAULT_PASSWORD)
+        File "/home/shahabas/KalviumWF/saucedemo/pages/login_page.py", line 41, in login
+          self.enter_username(username)
+        File "/home/shahabas/KalviumWF/saucedemo/pages/login_page.py", line 30, in enter_username
+          self.type_text(self.USERNAME_INPUT, username)
+        File "/home/shahabas/KalviumWF/saucedemo/pages/base_page.py", line 85, in type_text
+          element = self.find_visible_element(locator)
+        File "/home/shahabas/KalviumWF/saucedemo/pages/base_page.py", line 55, in find_visible_element
+          return self.wait.until(
+        File "/home/shahabas/.local/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+          raise TimeoutException(message, screen, stacktrace)
+      selenium.common.exceptions.TimeoutException: Message: Element not visible with locator: ('id', 'user-name')
+      Stacktrace:
+      #0 0x5ae5744fd79a <unknown>
+      #1 0x5ae573ef9215 <unknown>
+      #2 0x5ae573f4bf06 <unknown>
+      #3 0x5ae573f4c141 <unknown>
+      #4 0x5ae573f97634 <unknown>
+      #5 0x5ae573f947d0 <unknown>
+      #6 0x5ae573f3f55f <unknown>
+      #7 0x5ae573f40321 <unknown>
+      #8 0x5ae5744c106b <unknown>
+      #9 0x5ae5744c401d <unknown>
+      #10 0x5ae5744ad718 <unknown>
+      #11 0x5ae5744c4bb0 <unknown>
+      #12 0x5ae574494150 <unknown>
+      #13 0x5ae5744ea5e8 <unknown>
+      #14 0x5ae5744ea7b8 <unknown>
+      #15 0x5ae5744fc1de <unknown>
+      #16 0x729b28c94ac3 <unknown>
+
+    When I add the first product to the cart # None
+    Then the cart badge should show "1"      # None
+
+  Scenario: Add multiple products to cart         # features/inventory.feature:36
+    Given I am logged in as "standard_user"       # features/steps/inventory_steps.py:11
+    When I add "Sauce Labs Backpack" to the cart  # features/steps/inventory_steps.py:71
+    And I add "Sauce Labs Bike Light" to the cart # features/steps/inventory_steps.py:71
+    Then the cart badge should show "2"           # features/steps/inventory_steps.py:76
+
+  Scenario: Remove a product from inventory page                # features/inventory.feature:41
+    Given I am logged in as "standard_user"                     # features/steps/inventory_steps.py:11
+    When I add "Sauce Labs Backpack" to the cart                # features/steps/inventory_steps.py:71
+    Then the cart badge should show "1"                         # features/steps/inventory_steps.py:76
+    When I remove "Sauce Labs Backpack" from the inventory page # features/steps/inventory_steps.py:89
+    Then the cart badge should not be visible                   # features/steps/inventory_steps.py:83
+
+Feature: Login Functionality # features/login.feature:4
+  As a user of SauceDemo
+  I want to be able to log in to the application
+  So that I can access the product inventory
+  Background:   # features/login.feature:9
+
+  Scenario: Successful login with valid credentials   # features/login.feature:12
+    Given I am on the SauceDemo login page            # features/steps/login_steps.py:11
+    When I enter username "standard_user"             # features/steps/login_steps.py:17
+    And I enter password "secret_sauce"               # features/steps/login_steps.py:22
+    And I click the login button                      # features/steps/login_steps.py:27
+    Then I should be redirected to the inventory page # features/steps/login_steps.py:32
+    And the page title should be "Products"           # features/steps/login_steps.py:39
+
+  Scenario: Login fails with locked out user                   # features/login.feature:19
+    Given I am on the SauceDemo login page                     # features/steps/login_steps.py:11
+    When I enter username "locked_out_user"                    # features/steps/login_steps.py:17
+    And I enter password "secret_sauce"                        # features/steps/login_steps.py:22
+    And I click the login button                               # features/steps/login_steps.py:27
+    Then I should see an error message containing "locked out" # features/steps/login_steps.py:46
+
+  Scenario: Login fails with invalid username                                          # features/login.feature:25
+    Given I am on the SauceDemo login page                                             # features/steps/login_steps.py:11
+    When I enter username "invalid_user"                                               # features/steps/login_steps.py:17
+    And I enter password "secret_sauce"                                                # features/steps/login_steps.py:22
+    And I click the login button                                                       # features/steps/login_steps.py:27
+    Then I should see an error message containing "Username and password do not match" # features/steps/login_steps.py:46
+
+  Scenario: Login fails with invalid password                                          # features/login.feature:31
+    Given I am on the SauceDemo login page                                             # features/steps/login_steps.py:11
+    When I enter username "standard_user"                                              # features/steps/login_steps.py:17
+    And I enter password "wrong_password"                                              # features/steps/login_steps.py:22
+    And I click the login button                                                       # features/steps/login_steps.py:27
+    Then I should see an error message containing "Username and password do not match" # features/steps/login_steps.py:46
+
+  Scenario: Login fails with empty username                              # features/login.feature:37
+    Given I am on the SauceDemo login page                               # features/steps/login_steps.py:11
+    When I enter username ""                                             # None
+    And I enter password "secret_sauce"                                  # None
+    And I click the login button                                         # None
+    Then I should see an error message containing "Username is required" # None
+
+  Scenario: Login fails with empty password                              # features/login.feature:43
+    Given I am on the SauceDemo login page                               # features/steps/login_steps.py:11
+    When I enter username "standard_user"                                # features/steps/login_steps.py:17
+    And I enter password ""                                              # None
+    And I click the login button                                         # None
+    Then I should see an error message containing "Password is required" # None
+
+  Scenario: Successful logout after login             # features/login.feature:49
+    Given I am on the SauceDemo login page            # features/steps/login_steps.py:11
+    When I enter username "standard_user"             # features/steps/login_steps.py:17
+    And I enter password "secret_sauce"               # features/steps/login_steps.py:22
+    And I click the login button                      # features/steps/login_steps.py:27
+    Then I should be redirected to the inventory page # features/steps/login_steps.py:32
+    When I logout from the application                # features/steps/login_steps.py:55
+    Then I should be on the login page                # features/steps/login_steps.py:61
+
